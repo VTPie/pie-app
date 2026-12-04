@@ -1,0 +1,16 @@
+{
+  "name": "pie-app",
+  "private": true,
+  "scripts": {
+    "db:start": "supabase start",
+    "db:stop": "supabase stop",
+    "db:reset": "supabase db reset",
+    "db:types": "supabase gen types typescript --local > web/lib/database.types.ts",
+    "web:dev": "pnpm --dir web dev",
+    "web:build": "pnpm --dir web build",
+    "web:start": "pnpm --dir web start"
+  },
+  "devDependencies": {
+    "supabase": "^3.5.0"
+  }
+}

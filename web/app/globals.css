@@ -1,0 +1,70 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-2: #f1f3f6;
+  --fg: #111827;
+  --muted: #6b7280;
+  --border: #e5e7eb;
+  --primary: #0d9488;
+  --primary-fg: #ffffff;
+  --danger: #dc2626;
+  --income: #16a34a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0b0d10;
+    --surface: #15181d;
+    --surface-2: #1d2128;
+    --fg: #f3f4f6;
+    --muted: #9ca3af;
+    --border: #262b33;
+    --primary: #2dd4bf;
+    --primary-fg: #042f2e;
+    --danger: #f87171;
+    --income: #4ade80;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-fg: var(--primary-fg);
+  --color-danger: var(--danger);
+  --color-income: var(--income);
+  --font-sans: var(--font-app), ui-sans-serif, system-ui, sans-serif;
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--fg);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Chữ số đều nhau, dễ so sánh số tiền */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Khoảng an toàn cho tai thỏ / thanh home khi chạy dạng app trên iPhone */
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
+/* iOS tự phóng to trang nếu ô nhập có cỡ chữ < 16px */
+input,
+select,
+textarea {
+  font-size: 16px;
+}
