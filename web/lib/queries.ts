@@ -35,7 +35,7 @@ function unwrap<T>(res: {
 
 function translateDbError(message: string): string {
   if (/expenses_khac_needs_detail/.test(message))
-    return "Chọn “Khác” thì cần nhập chi tiết chi tiêu.";
+    return "Chọn “Phát sinh” thì cần nhập chi tiết chi tiêu.";
   if (/incomes_source_wallet_rule/.test(message))
     return "Lương và Cashback chỉ vào Ví chi tiêu, Freelance chỉ vào Ví tiết kiệm.";
   if (/transfers_different_wallets/.test(message))
