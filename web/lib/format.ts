@@ -46,9 +46,9 @@ export function currentMonth(): Month {
   return monthOf(new Date());
 }
 
-/** Kỳ xa nhất được xem và ghi thu nhập trước: kỳ kế tiếp kỳ hiện tại. */
+/** Kỳ xa nhất bộ lọc cho xem: 2 kỳ sau kỳ hiện tại (chi tiêu trả sau tối đa 2 kỳ). */
 export function latestMonth(): Month {
-  return shiftMonth(currentMonth(), 1);
+  return shiftMonth(currentMonth(), 2);
 }
 
 /** Khoảng [from, to) của kỳ theo giờ địa phương: 00:00 ngày 10 → 00:00 ngày 10 tháng sau. */
