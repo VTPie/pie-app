@@ -700,7 +700,10 @@ function SavingRow({
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-2">
-          <p className="min-w-0 text-sm font-medium">{title}</p>
+          <Marquee
+            text={title}
+            className="min-w-0 flex-1 text-sm font-medium"
+          />
           <p
             className={`tabular shrink-0 text-sm font-semibold whitespace-nowrap ${incoming ? "text-income" : "text-danger"}`}
           >
