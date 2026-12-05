@@ -18,10 +18,10 @@ import { useEffect, useMemo, useState } from "react";
 import { ExpenseSheet } from "@/components/expense-form";
 import { IncomeSheet } from "@/components/income-form";
 import { useAuth } from "@/components/providers";
+import { Marquee } from "@/components/marquee";
 import { TransferSheet } from "@/components/transfer-form";
 import {
   Button,
-  Card,
   ConfirmSheet,
   ErrorText,
   MonthFilter,
@@ -113,6 +113,14 @@ function Dashboard({ email }: { email: string }) {
   const spendingWallet = walletList.find((w) => w.kind === "spending");
   const savingWallet = walletList.find((w) => w.kind === "saving");
   const total = (expenses.data ?? []).reduce((s, e) => s + e.amount, 0);
+  // Tab Ví chi tiêu chỉ hiện giao dịch làm thay đổi Ví chi tiêu:
+  // thu nhập vào ví này, tiền chuyển đến hoặc đi khỏi ví này.
+  const spendingHistory = (history.data ?? []).filter((item) =>
+    item.type === "income"
+      ? item.wallet_id === spendingWallet?.id
+      : item.from_wallet_id === spendingWallet?.id ||
+        item.to_wallet_id === spendingWallet?.id,
+  );
 
   // Số dư Ví chi tiêu chỉ tính trong kỳ đang lọc:
   // thu nhập vào ví + tiền chuyển đến − tiền chuyển đi − chi tiêu, tất cả trong kỳ.
@@ -227,7 +235,7 @@ function Dashboard({ email }: { email: string }) {
                     (tính từ {cycle.first} đến {cycle.last})
                   </span>
                 </p>
-                <p className="tabular text-2xl font-bold whitespace-nowrap">
+                <p className="tabular mt-[5px] text-2xl font-bold whitespace-nowrap">
                   {formatMoney(total)}
                 </p>
               </div>
@@ -270,12 +278,10 @@ function Dashboard({ email }: { email: string }) {
                   {(expenses.data ?? []).map((e) => (
                     <tr key={e.id} className="hover:bg-surface-2/60">
                       <td className="py-3 pl-4">
-                        <p
-                          className="truncate font-medium"
-                          title={expenseDisplayName(e)}
-                        >
-                          {expenseDisplayName(e)}
-                        </p>
+                        <Marquee
+                          text={expenseDisplayName(e)}
+                          className="font-medium"
+                        />
                         {(e.category === OTHER_CATEGORY || isDeferred(e)) && (
                           <p className="flex flex-wrap gap-x-1.5 text-xs text-muted">
                             {e.category === OTHER_CATEGORY && (
@@ -341,23 +347,25 @@ function Dashboard({ email }: { email: string }) {
           </section>
 
           {/* ---------- Thu nhập & chuyển ví ---------- */}
-          <Card className="flex flex-col gap-2">
-            <h2 className="font-semibold">
-              Thu nhập & chuyển ví · {monthLabel(month)}
-            </h2>
+          <section className="flex flex-col gap-3 rounded-2xl border border-border bg-surface px-4 pt-4 pb-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-lg font-semibold">Thu nhập & chuyển ví</h2>
+              <span className="text-sm text-muted">{monthLabel(month)}</span>
+            </div>
             <ErrorText error={history.error} />
             {history.isPending ? (
               <Spinner />
-            ) : (history.data ?? []).length === 0 ? (
+            ) : spendingHistory.length === 0 ? (
               <p className="py-4 text-center text-sm text-muted">
                 Chưa có thu nhập hay chuyển ví trong tháng này.
               </p>
             ) : (
               <ul className="divide-y divide-border">
-                {(history.data ?? []).map((item) => (
+                {spendingHistory.map((item) => (
                   <HistoryRow
                     key={`${item.type}-${item.id}`}
                     item={item}
+                    spendingWalletId={spendingWallet?.id}
                     walletNames={walletNames}
                     onEdit={() => editHistory(item)}
                     onMore={() => setDialog({ kind: "history-actions", item })}
@@ -366,7 +374,7 @@ function Dashboard({ email }: { email: string }) {
                 ))}
               </ul>
             )}
-          </Card>
+          </section>
 
           {/* Nút thêm chi tiêu nổi (điện thoại) */}
           <button
@@ -620,7 +628,7 @@ function SavingHistory({
           </div>
           <div className="rounded-xl bg-surface-2 px-3 py-2">
             <p className="text-muted">Tổng tiền ra</p>
-            <p className="tabular font-semibold whitespace-nowrap">
+            <p className="tabular font-semibold whitespace-nowrap text-danger">
               {totalOut > 0 ? "−" : ""}
               {formatMoney(totalOut)}
             </p>
@@ -685,7 +693,7 @@ function SavingRow({
     <li className="flex items-center gap-3 py-2.5">
       <span
         className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${
-          incoming ? "bg-income/15 text-income" : "bg-surface-2 text-muted"
+          incoming ? "bg-income/15 text-income" : "bg-danger/15 text-danger"
         }`}
       >
         <Icon size={18} />
@@ -694,7 +702,7 @@ function SavingRow({
         <div className="flex items-baseline justify-between gap-2">
           <p className="min-w-0 text-sm font-medium">{title}</p>
           <p
-            className={`tabular shrink-0 text-sm font-semibold whitespace-nowrap ${incoming ? "text-income" : ""}`}
+            className={`tabular shrink-0 text-sm font-semibold whitespace-nowrap ${incoming ? "text-income" : "text-danger"}`}
           >
             {incoming ? "+" : "−"}
             {formatMoney(Math.abs(entry.delta))}
@@ -714,29 +722,34 @@ function SavingRow({
 
 function HistoryRow({
   item,
+  spendingWalletId,
   walletNames,
   onEdit,
   onDelete,
   onMore,
 }: {
   item: HistoryItem;
+  /** Ví đang xem: tiền vào ví này màu xanh (+), tiền ra khỏi ví này màu đỏ (−). */
+  spendingWalletId: string | undefined;
   walletNames: Map<string, string>;
   onEdit: () => void;
   onDelete: () => void;
   onMore: () => void;
 }) {
   const isIncome = item.type === "income";
+  const incoming = isIncome || item.to_wallet_id === spendingWalletId;
   const title = isIncome
     ? `${incomeDisplayName(item)} → ${walletNames.get(item.wallet_id) ?? "Ví"}`
     : `${walletNames.get(item.from_wallet_id) ?? "Ví"} → ${walletNames.get(item.to_wallet_id) ?? "Ví"}`;
+  const Icon = incoming ? ArrowDownLeft : ArrowUpRight;
   return (
     <li className="flex items-center gap-3 py-2.5">
       <span
         className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${
-          isIncome ? "bg-income/15 text-income" : "bg-surface-2 text-muted"
+          incoming ? "bg-income/15 text-income" : "bg-danger/15 text-danger"
         }`}
       >
-        {isIncome ? <ArrowDownLeft size={18} /> : <ArrowLeftRight size={18} />}
+        <Icon size={18} />
       </span>
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium">{title}</p>
@@ -746,9 +759,9 @@ function HistoryRow({
         </p>
       </div>
       <span
-        className={`tabular text-sm font-semibold whitespace-nowrap ${isIncome ? "text-income" : ""}`}
+        className={`tabular text-sm font-semibold whitespace-nowrap ${incoming ? "text-income" : "text-danger"}`}
       >
-        {isIncome ? "+" : ""}
+        {incoming ? "+" : "−"}
         {formatMoney(item.amount)}
       </span>
       <RowActions onEdit={onEdit} onDelete={onDelete} onMore={onMore} />
