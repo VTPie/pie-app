@@ -3,6 +3,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import {
   EXPENSE_CATEGORIES,
+  isRetiredCategory,
   OTHER_CATEGORY,
   type ExpenseCategory,
 } from "@/lib/catalog";
@@ -109,7 +110,7 @@ function ExpenseForm({
     if (!category) return setError("Chọn loại chi tiêu.");
     if (isOther && !detail.trim()) {
       detailRef.current?.focus();
-      return setError("Nhập chi tiết cho chi tiêu “Khác”.");
+      return setError("Nhập chi tiết cho chi tiêu “Phát sinh”.");
     }
     if (amount <= 0) return setError("Nhập số tiền lớn hơn 0.");
 
@@ -154,7 +155,9 @@ function ExpenseForm({
         <option value="" disabled>
           Chọn loại chi tiêu…
         </option>
-        {EXPENSE_CATEGORIES.map((c) => (
+        {EXPENSE_CATEGORIES.filter(
+          (c) => !isRetiredCategory(c.code) || c.code === editing?.category,
+        ).map((c) => (
           <option key={c.code} value={c.code}>
             {c.label}
           </option>

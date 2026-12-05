@@ -10,9 +10,16 @@ export const EXPENSE_CATEGORIES = [
   { code: "quan_ly_tro", label: "Quản lý (Trọ)" },
   { code: "gia_dinh", label: "Gia đình" },
   { code: "an_uong", label: "Ăn uống" },
-  { code: "skincare", label: "Skincare" },
-  { code: "khac", label: "Khác" },
+  // Ngừng dùng: không còn trong danh sách chọn khi thêm mới,
+  // giữ lại để khoản chi cũ vẫn hiện đúng tên. DB vẫn chấp nhận mã này.
+  { code: "skincare", label: "Skincare", retired: true },
+  { code: "khac", label: "Phát sinh" },
 ] as const;
+
+/** Loại chi tiêu đã ngừng dùng: ẩn khỏi danh sách chọn, trừ khi đang sửa đúng khoản đó. */
+export function isRetiredCategory(code: string): boolean {
+  return EXPENSE_CATEGORIES.some((c) => c.code === code && "retired" in c);
+}
 
 export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number]["code"];
 export const OTHER_CATEGORY: ExpenseCategory = "khac";
@@ -70,7 +77,7 @@ export function incomeDisplayName(i: { source: string; note: string }): string {
 
 /**
  * Tên hiển thị trong cột "Tên chi tiêu".
- * Theo spec: nếu là "Khác" thì hiển thị chi tiết chi tiêu.
+ * Theo spec: nếu là "Phát sinh" (mã khac) thì hiển thị chi tiết chi tiêu.
  */
 export function expenseDisplayName(e: {
   category: string;
