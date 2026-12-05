@@ -11,7 +11,7 @@ import {
   dateInputToIso,
   formatDate,
   localDateKey,
-  monthKey,
+  parseMonthKey,
   monthLabel,
   monthOf,
   shiftMonth,
@@ -81,18 +81,27 @@ function ExpenseForm({
   const [date, setDate] = useState(() =>
     localDateKey(editing ? new Date(editing.spent_at) : new Date()),
   );
-  // Trả sau = tính vào kỳ kế tiếp kỳ của ngày chi.
-  const [deferred, setDeferred] = useState(() =>
+  // Số kỳ trả sau: 0 = kỳ của ngày chi, 1–2 = tính vào kỳ sau (xài thẻ tín dụng).
+  const [deferBy, setDeferBy] = useState(() =>
     editing
-      ? editing.period_month !== monthKey(monthOf(new Date(editing.spent_at)))
-      : false,
+      ? Math.min(
+          MAX_DEFER,
+          Math.max(
+            0,
+            monthsBetween(
+              monthOf(new Date(editing.spent_at)),
+              parseMonthKey(editing.period_month),
+            ),
+          ),
+        )
+      : 0,
   );
   const [error, setError] = useState<string | null>(null);
   const detailRef = useRef<HTMLInputElement>(null);
   const isOther = category === OTHER_CATEGORY;
   const [y, m, d] = date.split("-").map(Number);
   const basePeriod = monthOf(date ? new Date(y, m - 1, d) : new Date());
-  const period = deferred ? shiftMonth(basePeriod, 1) : basePeriod;
+  const period = shiftMonth(basePeriod, deferBy);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -180,11 +189,7 @@ function ExpenseForm({
         </p>
       )}
 
-      <PeriodPicker
-        base={basePeriod}
-        deferred={deferred}
-        onChange={setDeferred}
-      />
+      <PeriodPicker base={basePeriod} deferBy={deferBy} onChange={setDeferBy} />
 
       <ErrorText error={error ?? mutation.error} />
 
@@ -199,43 +204,55 @@ function ExpenseForm({
   );
 }
 
-/** Chọn kỳ tính chi tiêu: kỳ của ngày chi, hoặc kỳ sau (trả sau). */
+/** Trả sau tối đa bao nhiêu kỳ. */
+const MAX_DEFER = 2;
+
+/** Số tháng từ kỳ a đến kỳ b (b sau a thì dương). */
+function monthsBetween(a: Month, b: Month): number {
+  return (b.year - a.year) * 12 + (b.month - a.month);
+}
+
+/** Chọn kỳ tính chi tiêu: kỳ của ngày chi, hoặc 1–2 kỳ sau (trả sau). */
 function PeriodPicker({
   base,
-  deferred,
+  deferBy,
   onChange,
 }: {
   base: Month;
-  deferred: boolean;
-  onChange: (deferred: boolean) => void;
+  deferBy: number;
+  onChange: (deferBy: number) => void;
 }) {
-  const options = [
-    { value: false, period: base, hint: "Kỳ của ngày chi" },
-    { value: true, period: shiftMonth(base, 1), hint: "Trả sau" },
-  ];
-  const chosen = deferred ? options[1].period : base;
-  const range = cycleDates(chosen);
+  const options = Array.from({ length: MAX_DEFER + 1 }, (_, n) => ({
+    value: n,
+    period: shiftMonth(base, n),
+    hint: n === 0 ? "Theo ngày chi" : n === 1 ? "Trả sau" : `Trả sau ${n} kỳ`,
+  }));
+  const range = cycleDates(shiftMonth(base, deferBy));
   return (
     <div className="flex flex-col gap-1">
       <span className="text-sm font-medium text-muted">Tính vào kỳ</span>
-      <div role="radiogroup" className="grid grid-cols-2 gap-2">
+      <div role="radiogroup" className="grid grid-cols-3 gap-2">
         {options.map((o) => {
-          const active = o.value === deferred;
+          const active = o.value === deferBy;
           return (
             <button
-              key={String(o.value)}
+              key={o.value}
               type="button"
               role="radio"
               aria-checked={active}
               onClick={() => onChange(o.value)}
-              className={`rounded-xl border px-3 py-2 text-left ${
+              className={`rounded-xl border px-2.5 py-2 text-left ${
                 active
                   ? "border-primary bg-primary/10"
                   : "border-border bg-surface hover:bg-surface-2"
               }`}
             >
-              <span className="block font-semibold">
-                {monthLabel(o.period)}
+              {/* 3 ô trên điện thoại: bỏ chữ "Tháng" cho vừa, đọc đủ qua aria-label */}
+              <span
+                className="tabular block font-semibold whitespace-nowrap"
+                aria-label={monthLabel(o.period)}
+              >
+                {o.period.month + 1}/{o.period.year}
               </span>
               <span className="block text-xs text-muted">{o.hint}</span>
             </button>
