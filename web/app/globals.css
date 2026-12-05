@@ -68,3 +68,33 @@ select,
 textarea {
   font-size: 16px;
 }
+
+/*
+ * Chữ chạy cho text dài hơn ô chứa (components/marquee.tsx).
+ * Đứng yên ở đầu, trượt sang cuối, đứng yên, rồi chạy ngược lại.
+ */
+@keyframes marquee-slide {
+  0%,
+  20% {
+    transform: translateX(0);
+  }
+  80%,
+  100% {
+    transform: translateX(var(--marquee-shift));
+  }
+}
+
+.marquee-track {
+  display: inline-block;
+  white-space: nowrap;
+  animation: marquee-slide var(--marquee-duration) ease-in-out infinite
+    alternate;
+}
+
+/* Người dùng tắt hiệu ứng chuyển động: không chạy chữ, xuống dòng cho đủ chữ */
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track {
+    animation: none;
+    white-space: normal;
+  }
+}
